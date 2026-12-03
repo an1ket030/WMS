@@ -15,6 +15,7 @@ A Java backend REST API for managing products, warehouses, inventory, and custom
 - Phase 2: repositories and seed data
 - Phase 3: product and warehouse APIs
 - Phase 4: inventory operations and stock movement history
+- Phase 5: order lifecycle and stock reservation
 
 ## Run locally
 
@@ -32,7 +33,7 @@ Start the API:
 mvn spring-boot:run
 ```
 
-The API runs at `http://localhost:8080`. The default development database is `wms_db` on port `5432`. Flyway applies the database migrations at startup.
+The current local run listens at `http://localhost:8081` (the configured default is `8080`; `SERVER_PORT` can override it). The development database is `wms_db` on port `5432`. Flyway applies the database migrations at startup.
 
 Stop PostgreSQL when finished:
 

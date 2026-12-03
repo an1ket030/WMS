@@ -14,6 +14,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
+import org.hibernate.annotations.BatchSize;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -50,6 +51,7 @@ public class Order extends BaseEntity {
     private User createdBy;
 
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
+    @BatchSize(size = 25)
     private List<OrderItem> items = new ArrayList<>();
 
     protected Order() {
@@ -94,6 +96,9 @@ public class Order extends BaseEntity {
 
     public void confirm() {
         this.status.validateTransitionTo(OrderStatus.CONFIRMED);
+        if (items.isEmpty()) {
+            throw new ValidationException("An order must contain at least one item before confirmation");
+        }
         this.status = OrderStatus.CONFIRMED;
     }
 
