@@ -49,7 +49,7 @@ class InventoryServiceTest {
     void shouldReceiveStockAndWriteInboundMovement() {
         Product product = product(1L);
         Warehouse warehouse = warehouse(2L);
-        User user = user(3L);
+        User user = user();
         InventoryItem item = org.mockito.Mockito.mock(InventoryItem.class);
         when(products.findById(1L)).thenReturn(Optional.of(product));
         when(warehouses.findById(2L)).thenReturn(Optional.of(warehouse));
@@ -79,7 +79,7 @@ class InventoryServiceTest {
         Product product = product(1L);
         Warehouse sourceWarehouse = warehouse(2L);
         Warehouse targetWarehouse = warehouse(4L);
-        User user = user(3L);
+        User user = user();
         InventoryItem source = org.mockito.Mockito.mock(InventoryItem.class);
         InventoryItem target = org.mockito.Mockito.mock(InventoryItem.class);
         when(products.findById(1L)).thenReturn(Optional.of(product));
@@ -89,7 +89,6 @@ class InventoryServiceTest {
         when(inventoryItems.findForUpdate(1L, 2L)).thenReturn(Optional.of(source));
         when(inventoryItems.findForUpdate(1L, 4L)).thenReturn(Optional.of(target));
         when(source.getWarehouse()).thenReturn(sourceWarehouse);
-        when(target.getWarehouse()).thenReturn(targetWarehouse);
         org.mockito.Mockito.doThrow(new InsufficientStockException("Not enough stock"))
                 .when(source).outbound(5);
 
@@ -104,7 +103,7 @@ class InventoryServiceTest {
         Product product = product(1L);
         Warehouse sourceWarehouse = warehouse(2L);
         Warehouse targetWarehouse = warehouse(4L);
-        User user = user(3L);
+        User user = user();
         InventoryItem source = org.mockito.Mockito.mock(InventoryItem.class);
         InventoryItem target = org.mockito.Mockito.mock(InventoryItem.class);
         when(products.findById(1L)).thenReturn(Optional.of(product));
@@ -114,7 +113,6 @@ class InventoryServiceTest {
         when(inventoryItems.findForUpdate(1L, 2L)).thenReturn(Optional.of(source));
         when(inventoryItems.findForUpdate(1L, 4L)).thenReturn(Optional.of(target));
         when(source.getWarehouse()).thenReturn(sourceWarehouse);
-        when(target.getWarehouse()).thenReturn(targetWarehouse);
         when(inventoryItems.save(any(InventoryItem.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         inventoryService.transfer(new TransferStockRequest(1L, 2L, 4L, 5, "Rebalance", "TR-2", 3L));
@@ -141,9 +139,8 @@ class InventoryServiceTest {
         return warehouse;
     }
 
-    private User user(Long id) {
+    private User user() {
         User user = org.mockito.Mockito.mock(User.class);
-        when(user.getId()).thenReturn(id);
         when(user.isActive()).thenReturn(true);
         return user;
     }
