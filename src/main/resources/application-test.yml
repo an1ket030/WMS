@@ -1,0 +1,10 @@
+spring:
+  jpa:
+    show-sql: false
+    hibernate:
+      ddl-auto: validate
+
+app:
+  jwt:
+    secret: test-only-jwt-secret-key-change-never-used-in-prod-min-32-bytes
+    expiration-ms: 3600000
