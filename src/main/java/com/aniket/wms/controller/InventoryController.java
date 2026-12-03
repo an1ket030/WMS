@@ -16,6 +16,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -23,6 +24,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import com.aniket.wms.security.WmsUserDetails;
 import org.springframework.validation.annotation.Validated;
 
 import java.time.Instant;
@@ -41,18 +43,27 @@ public class InventoryController {
 
     @PostMapping("/receive")
     @ResponseStatus(HttpStatus.OK)
-    public InventoryItemResponse receive(@Valid @RequestBody ReceiveStockRequest request) {
-        return inventoryService.receive(request);
+    public InventoryItemResponse receive(
+            @Valid @RequestBody ReceiveStockRequest request,
+            @AuthenticationPrincipal WmsUserDetails principal
+    ) {
+        return inventoryService.receive(request, principal.getUser().getId());
     }
 
     @PostMapping("/adjust")
-    public InventoryItemResponse adjust(@Valid @RequestBody AdjustStockRequest request) {
-        return inventoryService.adjust(request);
+    public InventoryItemResponse adjust(
+            @Valid @RequestBody AdjustStockRequest request,
+            @AuthenticationPrincipal WmsUserDetails principal
+    ) {
+        return inventoryService.adjust(request, principal.getUser().getId());
     }
 
     @PostMapping("/transfer")
-    public TransferResponse transfer(@Valid @RequestBody TransferStockRequest request) {
-        return inventoryService.transfer(request);
+    public TransferResponse transfer(
+            @Valid @RequestBody TransferStockRequest request,
+            @AuthenticationPrincipal WmsUserDetails principal
+    ) {
+        return inventoryService.transfer(request, principal.getUser().getId());
     }
 
     @GetMapping("/search")

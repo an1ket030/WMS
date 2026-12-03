@@ -14,8 +14,6 @@ public record ReceiveStockRequest(
         @Size(max = 500, message = "Reason must not exceed 500 characters")
         String reason,
         @Size(max = 100, message = "Reference id must not exceed 100 characters")
-        String referenceId,
-        @NotNull(message = "Performed-by user id is required") @Positive(message = "User id must be positive")
-        Long performedByUserId
+        String referenceId
 ) {
 }

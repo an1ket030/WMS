@@ -58,7 +58,7 @@ class InventoryServiceTest {
         when(inventoryItems.save(item)).thenReturn(item);
         when(inventoryMapper.toResponse(item)).thenReturn(null);
 
-        inventoryService.receive(new ReceiveStockRequest(1L, 2L, 8, "Restock", "PO-1", 3L));
+        inventoryService.receive(new ReceiveStockRequest(1L, 2L, 8, "Restock", "PO-1"), 3L);
 
         verify(item).receive(8);
         verify(movements).save(org.mockito.ArgumentMatchers.argThat(movement ->
@@ -67,9 +67,9 @@ class InventoryServiceTest {
 
     @Test
     void shouldRejectZeroAdjustmentBeforeLoadingEntities() {
-        AdjustStockRequest request = new AdjustStockRequest(1L, 2L, 0, "Count correction", null, 3L);
+        AdjustStockRequest request = new AdjustStockRequest(1L, 2L, 0, "Count correction", null);
 
-        assertThrows(ValidationException.class, () -> inventoryService.adjust(request));
+        assertThrows(ValidationException.class, () -> inventoryService.adjust(request, 3L));
         verify(products, never()).findById(any());
         verify(movements, never()).save(any(StockMovement.class));
     }
@@ -92,8 +92,8 @@ class InventoryServiceTest {
         org.mockito.Mockito.doThrow(new InsufficientStockException("Not enough stock"))
                 .when(source).outbound(5);
 
-        TransferStockRequest request = new TransferStockRequest(1L, 2L, 4L, 5, "Move stock", "TR-1", 3L);
-        assertThrows(InsufficientStockException.class, () -> inventoryService.transfer(request));
+        TransferStockRequest request = new TransferStockRequest(1L, 2L, 4L, 5, "Move stock", "TR-1");
+        assertThrows(InsufficientStockException.class, () -> inventoryService.transfer(request, 3L));
         verify(target, never()).receive(5);
         verify(movements, never()).save(any(StockMovement.class));
     }
@@ -115,7 +115,7 @@ class InventoryServiceTest {
         when(source.getWarehouse()).thenReturn(sourceWarehouse);
         when(inventoryItems.save(any(InventoryItem.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        inventoryService.transfer(new TransferStockRequest(1L, 2L, 4L, 5, "Rebalance", "TR-2", 3L));
+        inventoryService.transfer(new TransferStockRequest(1L, 2L, 4L, 5, "Rebalance", "TR-2"), 3L);
 
         verify(source).outbound(5);
         verify(target).receive(5);

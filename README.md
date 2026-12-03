@@ -16,6 +16,7 @@ A Java backend REST API for managing products, warehouses, inventory, and custom
 - Phase 3: product and warehouse APIs
 - Phase 4: inventory operations and stock movement history
 - Phase 5: order lifecycle and stock reservation
+- Phase 6: JWT authentication and role-based access
 
 ## Run locally
 

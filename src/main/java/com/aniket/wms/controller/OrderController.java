@@ -4,6 +4,7 @@ import com.aniket.wms.domain.enums.OrderStatus;
 import com.aniket.wms.dto.request.CreateOrderRequest;
 import com.aniket.wms.dto.response.OrderResponse;
 import com.aniket.wms.dto.response.PagedResponse;
+import com.aniket.wms.security.WmsUserDetails;
 import com.aniket.wms.service.OrderService;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.PageRequest;
@@ -11,6 +12,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -37,8 +39,11 @@ public class OrderController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public OrderResponse create(@Valid @RequestBody CreateOrderRequest request) {
-        return orderService.create(request);
+    public OrderResponse create(
+            @Valid @RequestBody CreateOrderRequest request,
+            @AuthenticationPrincipal WmsUserDetails principal
+    ) {
+        return orderService.create(request, principal.getUser().getId());
     }
 
     @GetMapping("/{id}")
@@ -62,28 +67,28 @@ public class OrderController {
     }
 
     @PostMapping("/{id}/confirm")
-    public OrderResponse confirm(@PathVariable Long id) {
-        return orderService.confirm(id);
+    public OrderResponse confirm(@PathVariable Long id, @AuthenticationPrincipal WmsUserDetails principal) {
+        return orderService.confirm(id, principal.getUser().getId());
     }
 
     @PostMapping("/{id}/pick")
-    public OrderResponse pick(@PathVariable Long id) {
-        return orderService.startPicking(id);
+    public OrderResponse pick(@PathVariable Long id, @AuthenticationPrincipal WmsUserDetails principal) {
+        return orderService.startPicking(id, principal.getUser().getId());
     }
 
     @PostMapping("/{id}/ship")
-    public OrderResponse ship(@PathVariable Long id) {
-        return orderService.ship(id);
+    public OrderResponse ship(@PathVariable Long id, @AuthenticationPrincipal WmsUserDetails principal) {
+        return orderService.ship(id, principal.getUser().getId());
     }
 
     @PostMapping("/{id}/deliver")
-    public OrderResponse deliver(@PathVariable Long id) {
-        return orderService.deliver(id);
+    public OrderResponse deliver(@PathVariable Long id, @AuthenticationPrincipal WmsUserDetails principal) {
+        return orderService.deliver(id, principal.getUser().getId());
     }
 
     @PostMapping("/{id}/cancel")
-    public OrderResponse cancel(@PathVariable Long id) {
-        return orderService.cancel(id);
+    public OrderResponse cancel(@PathVariable Long id, @AuthenticationPrincipal WmsUserDetails principal) {
+        return orderService.cancel(id, principal.getUser().getId());
     }
 
     private Pageable createPageable(int page, int size, String sortBy, String direction) {

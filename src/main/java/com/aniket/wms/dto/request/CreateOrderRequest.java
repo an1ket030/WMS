@@ -23,8 +23,6 @@ public record CreateOrderRequest(
         String customerEmail,
         @NotNull(message = "Warehouse id is required") @Positive(message = "Warehouse id must be positive")
         Long warehouseId,
-        @NotNull(message = "Created-by user id is required") @Positive(message = "User id must be positive")
-        Long createdByUserId,
         @NotEmpty(message = "An order must contain at least one item")
         @Size(max = 100, message = "An order cannot contain more than 100 lines")
         List<@Valid CreateOrderItemRequest> items

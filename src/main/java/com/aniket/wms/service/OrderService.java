@@ -62,13 +62,13 @@ public class OrderService {
     }
 
     @Transactional
-    public OrderResponse create(CreateOrderRequest request) {
+    public OrderResponse create(CreateOrderRequest request, Long createdByUserId) {
         String orderNumber = request.orderNumber().trim();
         if (orders.existsByOrderNumber(orderNumber)) {
             throw new DuplicateResourceException("Order number already exists: " + orderNumber);
         }
         Warehouse warehouse = loadActiveWarehouse(request.warehouseId());
-        User creator = loadActiveUser(request.createdByUserId());
+        User creator = loadActiveUser(createdByUserId);
         Order order = new Order(orderNumber, request.customerName(), request.customerEmail(), warehouse, creator);
         request.items().forEach(line -> order.addItem(loadActiveProduct(line.productId()), line.quantity()));
         return orderMapper.toResponse(orders.save(order));
@@ -112,8 +112,9 @@ public class OrderService {
     }
 
     @Transactional
-    public OrderResponse confirm(Long id) {
+    public OrderResponse confirm(Long id, Long performedByUserId) {
         Order order = loadForUpdate(id);
+        User actor = loadActiveUser(performedByUserId);
         order.getStatus().validateTransitionTo(OrderStatus.CONFIRMED);
         if (order.getItems().isEmpty()) {
             throw new ValidationException("An order must contain at least one item before confirmation");
@@ -123,46 +124,50 @@ public class OrderService {
         changes.forEach(change -> change.inventory().reserve(change.orderItem().getQuantity()));
         inventoryItems.saveAll(changes.stream().map(StockChange::inventory).toList());
         order.confirm();
-        saveOrderMovements(order, changes, MovementType.RESERVATION, "Order confirmed", false);
+        saveOrderMovements(order, changes, MovementType.RESERVATION, "Order confirmed", false, actor);
         return orderMapper.toResponse(order);
     }
 
     @Transactional
-    public OrderResponse startPicking(Long id) {
+    public OrderResponse startPicking(Long id, Long performedByUserId) {
         Order order = loadForUpdate(id);
+        loadActiveUser(performedByUserId);
         order.startPicking();
         return orderMapper.toResponse(order);
     }
 
     @Transactional
-    public OrderResponse ship(Long id) {
+    public OrderResponse ship(Long id, Long performedByUserId) {
         Order order = loadForUpdate(id);
+        User actor = loadActiveUser(performedByUserId);
         order.getStatus().validateTransitionTo(OrderStatus.SHIPPED);
         List<StockChange> changes = lockInventory(order);
         changes.forEach(change -> change.inventory().deduct(change.orderItem().getQuantity()));
         inventoryItems.saveAll(changes.stream().map(StockChange::inventory).toList());
         order.ship();
-        saveOrderMovements(order, changes, MovementType.OUTBOUND, "Order shipped", true);
+        saveOrderMovements(order, changes, MovementType.OUTBOUND, "Order shipped", true, actor);
         return orderMapper.toResponse(order);
     }
 
     @Transactional
-    public OrderResponse deliver(Long id) {
+    public OrderResponse deliver(Long id, Long performedByUserId) {
         Order order = loadForUpdate(id);
+        loadActiveUser(performedByUserId);
         order.deliver();
         return orderMapper.toResponse(order);
     }
 
     @Transactional
-    public OrderResponse cancel(Long id) {
+    public OrderResponse cancel(Long id, Long performedByUserId) {
         Order order = loadForUpdate(id);
+        User actor = loadActiveUser(performedByUserId);
         OrderStatus currentStatus = order.getStatus();
         currentStatus.validateTransitionTo(OrderStatus.CANCELLED);
         if (currentStatus == OrderStatus.CONFIRMED) {
             List<StockChange> changes = lockInventory(order);
             changes.forEach(change -> change.inventory().release(change.orderItem().getQuantity()));
             inventoryItems.saveAll(changes.stream().map(StockChange::inventory).toList());
-            saveOrderMovements(order, changes, MovementType.RELEASE, "Confirmed order cancelled", false);
+            saveOrderMovements(order, changes, MovementType.RELEASE, "Confirmed order cancelled", false, actor);
         }
         order.cancel();
         return orderMapper.toResponse(order);
@@ -189,10 +194,9 @@ public class OrderService {
             List<StockChange> changes,
             MovementType type,
             String reason,
-            boolean negativeQuantity
+            boolean negativeQuantity,
+            User actor
     ) {
-        // Until Phase 6 supplies an authenticated actor, attribute order stock movements to the order creator.
-        User actor = order.getCreatedBy();
         for (StockChange change : changes) {
             int quantity = change.orderItem().getQuantity();
             movements.save(new StockMovement(

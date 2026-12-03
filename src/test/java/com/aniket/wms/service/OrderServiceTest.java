@@ -53,7 +53,7 @@ class OrderServiceTest {
         when(orders.findByIdForUpdate(10L)).thenReturn(Optional.of(order));
         when(inventoryItems.findForUpdate(1L, 2L)).thenReturn(Optional.of(stock));
 
-        orderService.confirm(10L);
+        orderService.confirm(10L, 3L);
 
         verify(stock).reserve(2);
         verify(order).confirm();
@@ -69,7 +69,7 @@ class OrderServiceTest {
         when(inventoryItems.findForUpdate(1L, 2L)).thenReturn(Optional.of(stock));
         doThrow(new InsufficientStockException("Insufficient stock")).when(stock).reserve(2);
 
-        assertThrows(InsufficientStockException.class, () -> orderService.confirm(10L));
+        assertThrows(InsufficientStockException.class, () -> orderService.confirm(10L, 3L));
         verify(order, never()).confirm();
         verify(inventoryItems, never()).saveAll(any());
         verify(movements, never()).save(any(StockMovement.class));
@@ -89,6 +89,7 @@ class OrderServiceTest {
         when(order.getStatus()).thenReturn(OrderStatus.CREATED);
         when(order.getItems()).thenReturn(List.of(firstLine, secondLine));
         when(order.getWarehouse()).thenReturn(warehouse);
+        stubActor();
         when(orders.findByIdForUpdate(10L)).thenReturn(Optional.of(order));
         InventoryItem firstStock = org.mockito.Mockito.mock(InventoryItem.class);
         InventoryItem secondStock = org.mockito.Mockito.mock(InventoryItem.class);
@@ -97,7 +98,7 @@ class OrderServiceTest {
         doThrow(new InsufficientStockException("Second item is out of stock"))
                 .when(secondStock).reserve(2);
 
-        assertThrows(InsufficientStockException.class, () -> orderService.confirm(10L));
+        assertThrows(InsufficientStockException.class, () -> orderService.confirm(10L, 3L));
         verify(firstStock).reserve(2);
         verify(order, never()).confirm();
         verify(inventoryItems, never()).saveAll(any());
@@ -111,7 +112,7 @@ class OrderServiceTest {
         when(orders.findByIdForUpdate(10L)).thenReturn(Optional.of(order));
         when(inventoryItems.findForUpdate(1L, 2L)).thenReturn(Optional.of(stock));
 
-        orderService.cancel(10L);
+        orderService.cancel(10L, 3L);
 
         verify(stock).release(2);
         verify(order).cancel();
@@ -126,7 +127,7 @@ class OrderServiceTest {
         when(orders.findByIdForUpdate(10L)).thenReturn(Optional.of(order));
         when(inventoryItems.findForUpdate(1L, 2L)).thenReturn(Optional.of(stock));
 
-        orderService.ship(10L);
+        orderService.ship(10L, 3L);
 
         verify(stock).deduct(2);
         verify(order).ship();
@@ -139,7 +140,7 @@ class OrderServiceTest {
         Order order = order(OrderStatus.CREATED);
         when(orders.findByIdForUpdate(10L)).thenReturn(Optional.of(order));
 
-        assertThrows(InvalidOrderStateException.class, () -> orderService.ship(10L));
+        assertThrows(InvalidOrderStateException.class, () -> orderService.ship(10L, 3L));
         verify(inventoryItems, never()).findForUpdate(any(), any());
         verify(movements, never()).save(any(StockMovement.class));
     }
@@ -159,7 +160,14 @@ class OrderServiceTest {
         org.mockito.Mockito.lenient().when(order.getWarehouse()).thenReturn(warehouse);
         org.mockito.Mockito.lenient().when(order.getCreatedBy()).thenReturn(creator);
         org.mockito.Mockito.lenient().when(order.getOrderNumber()).thenReturn("ORDER-10");
+        stubActor();
         return order;
+    }
+
+    private void stubActor() {
+        User actor = org.mockito.Mockito.mock(User.class);
+        org.mockito.Mockito.lenient().when(actor.isActive()).thenReturn(true);
+        org.mockito.Mockito.lenient().when(users.findById(3L)).thenReturn(Optional.of(actor));
     }
 
     private OrderItem line(Product product) {

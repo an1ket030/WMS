@@ -2,7 +2,11 @@ package com.aniket.wms.controller;
 
 import com.aniket.wms.dto.request.CreateProductRequest;
 import com.aniket.wms.dto.response.ProductResponse;
+import com.aniket.wms.security.JsonAccessDeniedHandler;
+import com.aniket.wms.security.JsonAuthenticationEntryPoint;
+import com.aniket.wms.security.JwtService;
 import com.aniket.wms.security.SecurityConfig;
+import com.aniket.wms.security.WmsUserDetailsService;
 import com.aniket.wms.service.ProductService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -11,6 +15,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.math.BigDecimal;
@@ -24,7 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(ProductController.class)
-@Import(SecurityConfig.class)
+@Import({SecurityConfig.class, JsonAuthenticationEntryPoint.class, JsonAccessDeniedHandler.class})
 class ProductControllerTest {
 
     @Autowired
@@ -36,7 +41,14 @@ class ProductControllerTest {
     @MockBean
     private ProductService productService;
 
+    @MockBean
+    private JwtService jwtService;
+
+    @MockBean
+    private WmsUserDetailsService userDetailsService;
+
     @Test
+    @WithMockUser(roles = "MANAGER")
     void shouldCreateProductAndReturnCreated() throws Exception {
         when(productService.createProduct(any(CreateProductRequest.class))).thenReturn(
                 new ProductResponse(1L, "SKU-TEST-001", "Test Product", null, "Testing",
@@ -56,6 +68,7 @@ class ProductControllerTest {
     }
 
     @Test
+    @WithMockUser(roles = "MANAGER")
     void shouldReturnStructuredValidationErrorForInvalidProduct() throws Exception {
         mockMvc.perform(post("/api/v1/products")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -67,6 +80,7 @@ class ProductControllerTest {
     }
 
     @Test
+    @WithMockUser(roles = "STAFF")
     void shouldRejectUnsupportedSortField() throws Exception {
         mockMvc.perform(get("/api/v1/products").param("sortBy", "password"))
                 .andExpect(status().isBadRequest())

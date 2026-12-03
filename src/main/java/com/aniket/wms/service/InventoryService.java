@@ -62,10 +62,10 @@ public class InventoryService {
     }
 
     @Transactional
-    public InventoryItemResponse receive(ReceiveStockRequest request) {
+    public InventoryItemResponse receive(ReceiveStockRequest request, Long performedByUserId) {
         Product product = loadActiveProduct(request.productId());
         Warehouse warehouse = loadActiveWarehouse(request.warehouseId());
-        User performedBy = loadActiveUser(request.performedByUserId());
+        User performedBy = loadActiveUser(performedByUserId);
         InventoryItem item = getOrCreateInventoryItem(product, warehouse);
         item.receive(request.quantity());
         InventoryItem saved = inventoryItems.save(item);
@@ -77,13 +77,13 @@ public class InventoryService {
     }
 
     @Transactional
-    public InventoryItemResponse adjust(AdjustStockRequest request) {
+    public InventoryItemResponse adjust(AdjustStockRequest request, Long performedByUserId) {
         if (request.quantityDelta() == 0) {
             throw new ValidationException("Adjustment quantity must not be zero");
         }
         Product product = loadActiveProduct(request.productId());
         Warehouse warehouse = loadActiveWarehouse(request.warehouseId());
-        User performedBy = loadActiveUser(request.performedByUserId());
+        User performedBy = loadActiveUser(performedByUserId);
         InventoryItem item = getOrCreateInventoryItem(product, warehouse);
         item.adjust(request.quantityDelta());
         InventoryItem saved = inventoryItems.save(item);
@@ -95,7 +95,7 @@ public class InventoryService {
     }
 
     @Transactional
-    public TransferResponse transfer(TransferStockRequest request) {
+    public TransferResponse transfer(TransferStockRequest request, Long performedByUserId) {
         if (request.sourceWarehouseId().equals(request.targetWarehouseId())) {
             throw new ValidationException("Source and target warehouses must be different");
         }
@@ -103,7 +103,7 @@ public class InventoryService {
         Product product = loadActiveProduct(request.productId());
         Warehouse sourceWarehouse = loadActiveWarehouse(request.sourceWarehouseId());
         Warehouse targetWarehouse = loadActiveWarehouse(request.targetWarehouseId());
-        User performedBy = loadActiveUser(request.performedByUserId());
+        User performedBy = loadActiveUser(performedByUserId);
 
         List<Warehouse> lockOrder = List.of(sourceWarehouse, targetWarehouse).stream()
                 .sorted(Comparator.comparing(Warehouse::getId))
