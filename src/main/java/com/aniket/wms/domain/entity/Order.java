@@ -78,8 +78,13 @@ public class Order extends BaseEntity {
             throw new InvalidOrderStateException("Items can only be added when order is in CREATED status");
         }
         Objects.requireNonNull(product, "Product must not be null");
-        boolean duplicateProduct = items.stream()
-                .anyMatch(existing -> Objects.equals(existing.getProduct().getId(), product.getId()));
+        boolean duplicateProduct = items.stream().anyMatch(existing -> {
+            Product existingProduct = existing.getProduct();
+            if (existingProduct.getId() != null && product.getId() != null) {
+                return existingProduct.getId().equals(product.getId());
+            }
+            return existingProduct.getSku().equalsIgnoreCase(product.getSku());
+        });
         if (duplicateProduct) {
             throw new ValidationException("Duplicate product in order: " + product.getSku());
         }
