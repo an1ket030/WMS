@@ -59,7 +59,11 @@ public class InventoryItem extends BaseEntity {
         if (quantity <= 0) {
             throw new ValidationException("Inbound quantity must be positive");
         }
-        this.quantityOnHand += quantity;
+        try {
+            this.quantityOnHand = Math.addExact(this.quantityOnHand, quantity);
+        } catch (ArithmeticException ex) {
+            throw new ValidationException("Inbound quantity exceeds the maximum supported stock level");
+        }
     }
 
     public void outbound(int quantity) {
@@ -81,7 +85,12 @@ public class InventoryItem extends BaseEntity {
         if (delta == 0) {
             throw new ValidationException("Adjustment delta must not be zero");
         }
-        int updatedOnHand = this.quantityOnHand + delta;
+        int updatedOnHand;
+        try {
+            updatedOnHand = Math.addExact(this.quantityOnHand, delta);
+        } catch (ArithmeticException ex) {
+            throw new ValidationException("Adjustment exceeds the maximum supported stock level");
+        }
         if (updatedOnHand < this.quantityReserved) {
             throw new InsufficientStockException(
                     "Adjustment would reduce on-hand stock (" + updatedOnHand
