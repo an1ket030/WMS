@@ -9,6 +9,8 @@ import com.aniket.wms.dto.response.PagedResponse;
 import com.aniket.wms.dto.response.StockMovementResponse;
 import com.aniket.wms.dto.response.TransferResponse;
 import com.aniket.wms.service.InventoryService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
 import org.springframework.data.domain.PageRequest;
@@ -31,6 +33,7 @@ import java.time.Instant;
 import java.util.List;
 
 @RestController
+@SecurityRequirement(name = "bearerAuth")
 @Validated
 @RequestMapping("/api/v1/inventory")
 public class InventoryController {
@@ -42,6 +45,7 @@ public class InventoryController {
     }
 
     @PostMapping("/receive")
+    @Operation(summary = "Receive stock into a warehouse")
     @ResponseStatus(HttpStatus.OK)
     public InventoryItemResponse receive(
             @Valid @RequestBody ReceiveStockRequest request,
@@ -51,6 +55,7 @@ public class InventoryController {
     }
 
     @PostMapping("/adjust")
+    @Operation(summary = "Adjust stock with a reason")
     public InventoryItemResponse adjust(
             @Valid @RequestBody AdjustStockRequest request,
             @AuthenticationPrincipal WmsUserDetails principal
@@ -59,6 +64,7 @@ public class InventoryController {
     }
 
     @PostMapping("/transfer")
+    @Operation(summary = "Transfer stock between warehouses")
     public TransferResponse transfer(
             @Valid @RequestBody TransferStockRequest request,
             @AuthenticationPrincipal WmsUserDetails principal

@@ -5,6 +5,8 @@ import com.aniket.wms.dto.request.UpdateProductRequest;
 import com.aniket.wms.dto.response.PagedResponse;
 import com.aniket.wms.dto.response.ProductResponse;
 import com.aniket.wms.service.ProductService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -24,6 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 @RestController
+@SecurityRequirement(name = "bearerAuth")
 @RequestMapping("/api/v1/products")
 public class ProductController {
 
@@ -34,17 +37,20 @@ public class ProductController {
     }
 
     @PostMapping
+    @Operation(summary = "Create a product")
     @ResponseStatus(HttpStatus.CREATED)
     public ProductResponse createProduct(@Valid @RequestBody CreateProductRequest request) {
         return productService.createProduct(request);
     }
 
     @GetMapping("/{id}")
+    @Operation(summary = "Get a product by ID")
     public ProductResponse getProduct(@PathVariable Long id) {
         return productService.getProductById(id);
     }
 
     @GetMapping
+    @Operation(summary = "Search products with pagination and filters")
     public PagedResponse<ProductResponse> getProducts(
             @RequestParam(required = false) String name,
             @RequestParam(required = false) String category,

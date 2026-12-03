@@ -1,26 +1,14 @@
 # Warehouse Management System
 
-A Java backend REST API for managing products, warehouses, inventory, and customer orders.
+A Java REST API for products, warehouses, inventory, orders, and user access.
 
-## Technology
+## Requirements
 
-- Java 17 and Spring Boot 3
+- JDK 17
 - Maven
-- PostgreSQL 15 and Flyway
-- Spring Web, Data JPA, Validation, and Security
-
-## Current progress
-
-- Phase 1: project setup, domain model, and database schema
-- Phase 2: repositories and seed data
-- Phase 3: product and warehouse APIs
-- Phase 4: inventory operations and stock movement history
-- Phase 5: order lifecycle and stock reservation
-- Phase 6: JWT authentication and role-based access
+- Docker Compose (PostgreSQL 15)
 
 ## Run locally
-
-Requirements: JDK 17, Maven, and Docker Compose.
 
 Start PostgreSQL:
 
@@ -28,16 +16,25 @@ Start PostgreSQL:
 docker compose up -d postgres
 ```
 
-Start the API:
+Start the API on port 8081:
 
 ```powershell
+$env:SERVER_PORT = "8081"
 mvn spring-boot:run
 ```
 
-The current local run listens at `http://localhost:8081` (the configured default is `8080`; `SERVER_PORT` can override it). The development database is `wms_db` on port `5432`. Flyway applies the database migrations at startup.
+Flyway creates and seeds the database at startup. The seeded development administrator is `admin@wms.local` with password `Admin@123`. Change development credentials and `JWT_SECRET` before using the service outside local development.
 
-Stop PostgreSQL when finished:
+The API base URL is `http://localhost:8081/api/v1`. Swagger UI is at `http://localhost:8081/swagger-ui.html`; use its **Authorize** button with the bearer token returned by `POST /auth/login`.
 
-```powershell
-docker compose down
-```
+The API includes `/auth`, `/users`, `/products`, `/warehouses`, `/inventory`, and `/orders` routes. ADMIN manages users and warehouses, MANAGER manages products and inventory and handles order transitions, and STAFF creates orders and picks or ships them.
+
+Database settings can be overridden with `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD`. Set `JWT_SECRET` to a private key of at least 32 bytes outside local development.
+
+## Tests and coverage
+
+Run `mvn verify`. PostgreSQL integration tests use Testcontainers and require Docker. JaCoCo writes the coverage report to `target/site/jacoco/index.html`.
+
+## Container image
+
+Build the API image with `docker build -t wms:local .`. Configure the container's database connection and `JWT_SECRET` with environment variables when running it.

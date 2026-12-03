@@ -6,6 +6,8 @@ import com.aniket.wms.dto.response.OrderResponse;
 import com.aniket.wms.dto.response.PagedResponse;
 import com.aniket.wms.security.WmsUserDetails;
 import com.aniket.wms.service.OrderService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -27,6 +29,7 @@ import java.time.Instant;
 import java.util.List;
 
 @RestController
+@SecurityRequirement(name = "bearerAuth")
 @Validated
 @RequestMapping("/api/v1/orders")
 public class OrderController {
@@ -38,6 +41,7 @@ public class OrderController {
     }
 
     @PostMapping
+    @Operation(summary = "Create an order")
     @ResponseStatus(HttpStatus.CREATED)
     public OrderResponse create(
             @Valid @RequestBody CreateOrderRequest request,
@@ -52,6 +56,7 @@ public class OrderController {
     }
 
     @GetMapping
+    @Operation(summary = "Search orders by status, customer, or date")
     public PagedResponse<OrderResponse> search(
             @RequestParam(required = false) OrderStatus status,
             @RequestParam(required = false) String customer,
